@@ -1,0 +1,69 @@
+========================================
+Start: Fri Dec  4 09:00:01 UTC 2026
+
+Attaching package: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+Start: 2026-12-04 09:00:02 UTC
+År: 2022 | Side: 1 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 2 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 3 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 4 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 5 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 6 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 7 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 8 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 9 | Annoncer: 30 | Gyldige priser: 30 
+År: 2022 | Side: 10 | Annoncer: 29 | Gyldige priser: 29 
+Ingen annoncer på side 11 
+År: 2024 | Side: 1 | Annoncer: 30 | Gyldige priser: 30 
+År: 2024 | Side: 2 | Annoncer: 30 | Gyldige priser: 30 
+År: 2024 | Side: 3 | Annoncer: 30 | Gyldige priser: 30 
+År: 2024 | Side: 4 | Annoncer: 30 | Gyldige priser: 30 
+År: 2024 | Side: 5 | Annoncer: 30 | Gyldige priser: 30 
+År: 2024 | Side: 6 | Annoncer: 30 | Gyldige priser: 30 
+År: 2024 | Side: 7 | Annoncer: 30 | Gyldige priser: 30 
+Ingen annoncer på side 8 
+[1] TRUE
+
+Antal observationer: 509 
+
+2022 2024 
+ 299  210 
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+ 139999  219900  247800  252376  284000  369800 
+       carid         link        price  search_year   scrapedate collected_at 
+           0            0            0            0            0            0 
+    carid
+1 6945041
+2 7022397
+3 7002400
+4 7030264
+5 7044314
+6 7062453
+                                                                         link
+1      https://www.bilbasen.dk/brugt/bil/vw/id4/77-pro-performance-5d/6945041
+2 https://www.bilbasen.dk/brugt/bil/vw/id4/77-pro-performance-tech-5d/7022397
+3      https://www.bilbasen.dk/brugt/bil/vw/id4/77-pro-performance-5d/7002400
+4      https://www.bilbasen.dk/brugt/bil/vw/id4/77-pro-performance-5d/7030264
+5  https://www.bilbasen.dk/brugt/bil/vw/id4/77-pro-performance-max-5d/7044314
+6          https://www.bilbasen.dk/brugt/bil/vw/id4/77-gtx-4motion-5d/7062453
+   price search_year scrapedate        collected_at
+1 269900        2022 2026-12-04 2026-12-04 09:00:02
+2 224900        2022 2026-12-04 2026-12-04 09:00:02
+3 209800        2022 2026-12-04 2026-12-04 09:00:02
+4 264995        2022 2026-12-04 2026-12-04 09:00:02
+5 209900        2022 2026-12-04 2026-12-04 09:00:02
+6 239900        2022 2026-12-04 2026-12-04 09:00:02
+Afsluttet: 2026-12-04 09:02:27 UTC
+ERROR 1062 (23000) at line 511: Duplicate entry '6945041-2026-12-04' for key 'pris.PRIMARY'
+Error: Fejl ved lagring i MySQL.
+Execution halted
+FEJL: Fri Dec  4 09:02:27 UTC 2026
