@@ -3,306 +3,268 @@
 # Cumulative Link Model (CLM)
 # ============================================================
 
-
 # 1. Forretningsforståelse ------------------------------------
 
 # Formålet er at undersøge sammenhængen mellem
 # virksomhedskarakteristika og vurderingen af lånemuligheder.
 
-# Afhængig variabel:
-# Virksomhedernes vurdering af lånemuligheder.
-
-# Forklarende variable:
-# Antal ansatte, afkastningsgrad, soliditetsgrad
-# og likviditetsgrad.
+# Valg af forklarende variable er inspireret af:
+# Dansk Industri (2016):
+# "Gode muligheder for at låne penge i hele landet"
+# Dansk Industri (2019):
+# "Historisk nemt at låne penge"
 
 # Regnskabstal fra 2020 anvendes på grund af høj datadækning.
 
-
 # 2. Dataforståelse -------------------------------------------
 
-# Udvælg relevante variable til modellen
+# Udvælg relevante variable
 clm_data <- data.frame(
   Laanemuligheder = svar,
   Antal_ansatte = data[["Antal ansatte Cvr-nr."]],
   Afkastningsgrad = data[["Afkastningsgrad 2020 (%)"]],
   Soliditetsgrad = data[["Soliditetsgrad 2020 (%)"]],
-  Likviditetsgrad = data[["Likviditetsgrad 2020 (%)"]]
+  Likviditetsgrad = data[["Likviditetsgrad 2020 (%)"]],
+  Balance = data[["Balance 2020 (1.000 kr)"]]
 )
 
 # Undersøg datasættet
-View(clm_data)
 dim(clm_data)
 str(clm_data)
 summary(clm_data)
-
-# Undersøg manglende værdier
 colSums(is.na(clm_data))
 
+# Kontroller balancesummen
+difference <- clm_data$Balance -
+  (data[["Anlægsaktiver 2020 (1.000 kr)"]] +
+     data[["Omsætningsaktiver 2020 (1.000 kr)"]])
+
+summary(difference)
+sum(abs(difference) > 1, na.rm = TRUE)
+sum(is.na(difference))
 
 # 3. Dataklargøring -------------------------------------------
 
-# 3.1 Frasortering af "Ved ikke"
-
-# Fjern svar uden en naturlig placering på ordinalskalaen
+# Fjern svar med "Ved ikke"
 clm_data <- subset(clm_data,
                    Laanemuligheder != "Ved ikke")
 
-# Kontroller antal observationer efter frasortering
-nrow(clm_data)
-
-
-# 3.2 Definition af ordinal afhængig variabel
-
+# Definer den afhængige variabel som ordinal
 clm_data$Laanemuligheder <- ordered(
   clm_data$Laanemuligheder,
-  levels = c("Meget dårlige",
-             "Dårlige",
-             "Neutrale",
-             "Gode",
-             "Meget gode")
+  levels = c("Meget dårlige", "Dårlige",
+             "Neutrale", "Gode", "Meget gode")
 )
-
-# Kontroller rækkefølgen og variablens datatype
-levels(clm_data$Laanemuligheder)
-is.ordered(clm_data$Laanemuligheder)
-
-
-# 3.3 Håndtering af manglende værdier
-
-# Undersøg antal observationer med manglende værdier
-sum(!complete.cases(clm_data))
 
 # Fjern observationer med manglende værdier
 clm_data <- na.omit(clm_data)
 
-# Kontroller det endelige analysedatasæt
+# Kontroller datasættet
 dim(clm_data)
 colSums(is.na(clm_data))
 table(clm_data$Laanemuligheder)
+is.ordered(clm_data$Laanemuligheder)
 
+# Kontroller at balancesummen er positiv
+stopifnot(all(clm_data$Balance > 0))
 
-# 3.4 Standardisering af forklarende variable
+# Logaritmetransformer balancesummen
+clm_data$Log_balance <- log(clm_data$Balance)
 
-# Standardisering anvendes for at reducere numeriske
-# problemer som følge af forskellige måleskalaer.
+# 4. Eksplorativ dataanalyse ----------------------------------
 
-# Opret en kopi af analysedatasættet
-clm_data_std <- clm_data
+# Funktion til histogrammer med procentangivelser
+hist_procent <- function(x, titel, x_akse) {
+  
+  h <- hist(x, breaks = 8, plot = FALSE)
+  procent <- h$counts / sum(h$counts) * 100
+  
+  plot(h,
+       freq = TRUE,
+       main = titel,
+       xlab = x_akse,
+       ylab = "Antal virksomheder",
+       col = "steelblue",
+       ylim = c(0, max(h$counts) * 1.2),
+       cex.main = 0.85)
+  
+  text(h$mids, h$counts,
+       labels = ifelse(round(procent, 1) > 0,
+                       paste0(round(procent, 1), "%"), ""),
+       pos = 3,
+       cex = 0.5)
+}
 
-# Standardiser de forklarende variable
-clm_data_std$Antal_ansatte <-
-  as.numeric(scale(clm_data$Antal_ansatte))
+# Vis seks figurer samlet
+par(mfrow = c(2, 3),
+    mar = c(4, 4, 3, 1),
+    oma = c(5, 0, 3, 0))
 
-clm_data_std$Afkastningsgrad <-
-  as.numeric(scale(clm_data$Afkastningsgrad))
+# Figur 1
+hist_procent(clm_data$Antal_ansatte,
+             "Fordeling af antal ansatte",
+             "Antal ansatte (personer)")
 
-clm_data_std$Soliditetsgrad <-
-  as.numeric(scale(clm_data$Soliditetsgrad))
+# Figur 2
+hist_procent(clm_data$Afkastningsgrad,
+             "Fordeling af afkastningsgrad",
+             "Afkastningsgrad (%)")
 
-clm_data_std$Likviditetsgrad <-
-  as.numeric(scale(clm_data$Likviditetsgrad))
+# Figur 3
+hist_procent(clm_data$Soliditetsgrad,
+             "Fordeling af soliditetsgrad",
+             "Soliditetsgrad (%)")
 
-# Kontroller middelværdier og standardafvigelser
-round(colMeans(clm_data_std[, 2:5]), 4)
-apply(clm_data_std[, 2:5], 2, sd)
+# Figur 4
+hist_procent(clm_data$Likviditetsgrad,
+             "Fordeling af likviditetsgrad",
+             "Likviditetsgrad (%)")
 
+# Figur 5 - Virksomheder fordelt efter balancesum
+balance_grupper <- cut(
+  clm_data$Balance / 1000,
+  breaks = c(0, 5, 10, 25, 50, 100, Inf),
+  labels = c("0-5", ">5-10", ">10-25",
+             ">25-50", ">50-100", ">100")
+)
 
-# 4. Eksplorativ dataanalyse -----------------------------------
+antal <- table(balance_grupper)
+procent <- prop.table(antal) * 100
 
-# 4.1 Fordeling af forklarende variable
+soejler <- barplot(
+  antal,
+  main = "Fordeling af balancesum i 2020",
+  xlab = "Balancesum (mio. kr.)",
+  ylab = "Antal virksomheder",
+  col = "steelblue",
+  ylim = c(0, max(antal) * 1.3),
+  cex.names = 0.55,
+  cex.main = 0.85
+)
 
-# Vis fire histogrammer samlet
-par(mfrow = c(2, 2), mar = c(5, 4, 3, 2))
+text(soejler, antal,
+     labels = paste0(antal, "\n(",
+                     round(procent, 1), "%)"),
+     pos = 3,
+     cex = 0.7)
 
-hist(clm_data$Antal_ansatte,
-     main = "Fordeling af antal ansatte",
-     xlab = "Antal ansatte",
-     ylab = "Hyppighed",
-     col = "steelblue")
+# Figur 6
+hist_procent(clm_data$Log_balance,
+             "Logaritmetransformeret balancesum",
+             "ln(Balancesum i 1.000 kr.)")
 
-hist(clm_data$Afkastningsgrad,
-     main = "Fordeling af afkastningsgrad",
-     xlab = "Afkastningsgrad (%)",
-     ylab = "Hyppighed",
-     col = "steelblue")
+# Fælles titel
+mtext("Fordeling af virksomhedernes karakteristika",
+      side = 3, outer = TRUE, line = 1)
 
-hist(clm_data$Soliditetsgrad,
-     main = "Fordeling af soliditetsgrad",
-     xlab = "Soliditetsgrad (%)",
-     ylab = "Hyppighed",
-     col = "steelblue")
+# Kilde og antal observationer
+mtext("Kilde: regnskaber_industri_transport_byg_5_25000_ansatte_anonym",
+      side = 1, outer = TRUE, line = 1, cex = 0.7)
 
-hist(clm_data$Likviditetsgrad,
-     main = "Fordeling af likviditetsgrad",
-     xlab = "Likviditetsgrad (%)",
-     ylab = "Hyppighed",
-     col = "steelblue")
+mtext(paste("Egne beregninger. N =", nrow(clm_data)),
+      side = 1, outer = TRUE, line = 2, cex = 0.7)
 
-# Tilføj fælles kildeangivelse
-mtext("Kilde: Opgavens datasæt. Egne beregninger. N = 4.423",
-      side = 1,
-      line = 3.5,
-      cex = 0.7)
+# Nulstil grafiske indstillinger
+par(mfrow = c(1, 1),
+    mar = c(5, 4, 4, 2),
+    oma = c(0, 0, 0, 0))
 
-# Nulstil figurindstillinger
-par(mfrow = c(1, 1), mar = c(5, 4, 4, 2))
+# 4.2 Korrelationsanalyse -------------------------------------
 
+# Udvælg de forklarende variable
+kor_data <- clm_data[, c("Antal_ansatte",
+                         "Afkastningsgrad",
+                         "Soliditetsgrad",
+                         "Likviditetsgrad",
+                         "Log_balance")]
 
-# 4.2 Korrelationsanalyse
-
-# Beregn korrelation mellem de forklarende variable
-korrelation <- cor(clm_data[, 2:5])
-
-# Vis korrelationsmatrix med to decimaler
-round(korrelation, 2)
-
+# Beregn korrelationsmatrix
+round(cor(kor_data), 2)
 
 # 5. Modellering ----------------------------------------------
 
-# Installer pakken ordinal, hvis den ikke er installeret
-# install.packages("ordinal")
-
-# Indlæs pakken
 library(ordinal)
 
+# Standardiser de forklarende variable
+clm_data_std <- clm_data
+clm_data_std[names(kor_data)] <- scale(kor_data)
 
-# 5.1 CLM uden standardisering
+# Kontroller standardiseringen
+round(colMeans(clm_data_std[names(kor_data)]), 4)
+apply(clm_data_std[names(kor_data)], 2, sd)
 
-model1 <- clm(
+# Estimer CLM med alle forklarende variable
+model <- clm(
   Laanemuligheder ~ Antal_ansatte +
     Afkastningsgrad +
     Soliditetsgrad +
-    Likviditetsgrad,
-  data = clm_data,
-  link = "logit"
-)
-
-# Vis modellens resultater
-summary(model1)
-
-
-# 5.2 CLM med standardisering
-
-model2 <- clm(
-  Laanemuligheder ~ Antal_ansatte +
-    Afkastningsgrad +
-    Soliditetsgrad +
-    Likviditetsgrad,
+    Likviditetsgrad +
+    Log_balance,
   data = clm_data_std,
   link = "logit"
 )
 
 # Vis modellens resultater
-summary(model2)
-
+summary(model)
 
 # 6. Evaluering -----------------------------------------------
 
-# 6.1 Sammenligning af modellernes AIC
-AIC(model1, model2)
+# Beregn odds ratio
+round(exp(model$beta), 3)
 
-# 6.2 Kontrol af antal observationer
-nobs(model1)
-nobs(model2)
+# Test proportional odds-antagelsen
+nominal_test(model)
 
-# Find variable vedrørende aktiver og balancesum
-grep("aktiv|balance",
-     names(data),
-     value = TRUE,
-     ignore.case = TRUE)
+# Undersøg betydningen af de forklarende variable
+drop1(model, test = "Chi")
 
-# Undersøg balancesummen for 2020
-summary(data[["Balance 2020 (1.000 kr)"]])
+# Estimer reduceret CLM
+model_reduceret <- clm(
+  Laanemuligheder ~ Antal_ansatte + Log_balance,
+  data = clm_data_std,
+  link = "logit"
+)
 
-# Kontroller variablens datatype
-class(data[["Balance 2020 (1.000 kr)"]])
+# Vis resultater
+summary(model_reduceret)
 
-# Undersøg antal manglende værdier
-sum(is.na(data[["Balance 2020 (1.000 kr)"]]))
+# Sammenlign modellerne
+AIC(model, model_reduceret)
+anova(model_reduceret, model)
 
-# Kontroller sammenhængen mellem aktiver og balancesum
-difference <- data[["Balance 2020 (1.000 kr)"]] -
-  (data[["Anlægsaktiver 2020 (1.000 kr)"]] +
-     data[["Omsætningsaktiver 2020 (1.000 kr)"]])
+# Test proportional odds-antagelsen i den reducerede model
+nominal_test(model_reduceret)
 
-summary(difference)
+# Beregn odds ratio for den reducerede model
+round(exp(model_reduceret$beta), 3)
 
-# Kontroller forskellen mellem aktiver og balancesum
-summary(difference)
+# 6.3 Reduceret CLM ------------------------------------------
 
-# Kontroller antal afvigelser
-sum(abs(difference) > 1, na.rm = TRUE)
+# Undersøg betydningen af hver forklarende variabel
+drop1(model, test = "Chi")
 
-# Kontroller manglende værdier i sammenligningen
-sum(is.na(difference))
+# Estimer reduceret CLM
+model_reduceret <- clm(
+  Laanemuligheder ~ Antal_ansatte + Log_balance,
+  data = clm_data_std,
+  link = "logit"
+)
 
-# Fordeling af balancesum
-hist(data[["Balance 2020 (1.000 kr)"]],
-     main = "Fordeling af balancesum 2020",
-     xlab = "Balancesum (1.000 kr.)",
-     ylab = "Hyppighed",
-     col = "steelblue",
-     breaks = 30)
+# Vis modellens resultater
+summary(model_reduceret)
 
-# Fordeling af logaritmetransformeret balancesum
-hist(log(data[["Balance 2020 (1.000 kr)"]]),
-     main = "Fordeling af logaritmetransformeret balancesum",
-     xlab = "Logaritmen af balancesummen",
-     ylab = "Hyppighed",
-     col = "steelblue",
-     breaks = 30)
+# 6.4 Modelsammenligning --------------------------------------
 
+# Sammenlign modellernes AIC
+AIC(model, model_reduceret)
 
-# Udvælg balancesum og fjern manglende værdier
-balance <- na.omit(data[["Balance 2020 (1.000 kr)"]])
+# Undersøg om den reducerede model er signifikant dårligere
+anova(model_reduceret, model)
 
-# Beregn fordelingen
-h <- hist(balance, breaks = 30, plot = FALSE)
-h$counts <- h$counts / length(balance) * 100
+# 6.5 Endeligt modelvalg --------------------------------------
 
-# Grafisk illustration
-par(mar = c(8, 4, 4, 2))
+# Kontroller proportional odds-antagelsen
+nominal_test(model_reduceret)
 
-plot(h,
-     freq = TRUE,
-     main = "Fordeling af virksomhedernes balancesum i 2020",
-     xlab = "Balancesum (1.000 kr.)",
-     ylab = "Andel i procent",
-     col = "steelblue",
-     border = "white")
-
-# Kilde og antal observationer
-mtext("Kilde: regnskaber_industri_transport_byg_5_25000_ansatte_anonym",
-      side = 1, line = 5, adj = 0, cex = 0.7)
-
-mtext(paste("Egne beregninger. N =", length(balance)),
-      side = 1, line = 6, adj = 0, cex = 0.7)
-
-# Logaritmetransformation af balancesummen
-log_balance <- log(balance)
-
-# Beregn fordelingen
-h_log <- hist(log_balance, breaks = 30, plot = FALSE)
-h_log$counts <- h_log$counts / length(log_balance) * 100
-
-# Grafisk illustration
-par(mar = c(8, 4, 4, 2))
-
-plot(h_log,
-     freq = TRUE,
-     main = "Fordeling af logaritmetransformeret balancesum i 2020",
-     xlab = "Logaritmen af balancesummen",
-     ylab = "Andel i procent",
-     col = "steelblue",
-     border = "white")
-
-# Kilde og antal observationer
-mtext("Kilde: regnskaber_industri_transport_byg_5_25000_ansatte_anonym",
-      side = 1, line = 5, adj = 0, cex = 0.7)
-
-mtext(paste("Egne beregninger. N =", length(log_balance)),
-      side = 1, line = 6, adj = 0, cex = 0.7)
-
-# Nulstil grafiske indstillinger
-par(mar = c(5, 4, 4, 2))
+# Beregn odds ratio for den reducerede model
+round(exp(model_reduceret$beta), 3)
