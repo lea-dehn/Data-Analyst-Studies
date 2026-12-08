@@ -1,87 +1,136 @@
-# We are tracking the score of four school classes every week for nine weeks
-#make rows
-rep("A", 9) 
-Klasse <- c(
-  rep("A", 9),
-  rep("B", 9),
-  rep("C", 9),
-  rep("D", 9)
+# Opgave 4.1 - Månedlige observationer
+## 4.1a Kolonnerne ----
+# each = 9: hvert bogstav ni gange (AAAAAAAAA BBBBBBBBB ...).
+# times = 4: hele talrækken fire gange (1-9, 1-9, ...).
+Klasse <- rep(c("A","B","C","D"), each = 9)
+Uge    <- rep(seq(1, 9), times = 4)
+
+Score <- c(22,23,24,24,22,25,20,21,25,
+           26,27,28,25,26,27,26,25,28,
+           20,21,18,19,21,20,21,17,16,
+           30,32,31,29,32,28,30,31,32)
+
+## 4.1b Saml til dataframe ----
+data <- data.frame(Klasse, Uge, Score)
+
+dim(data)        # 36 rækker, 3 kolonner
+head(data, 20)
+
+
+# Opgave 4.2 - Kvartalsvise observationer 
+## 4.2a Tom dataframe ----
+# rbind() skal have noget at tilføje rækker til.
+data2 <- data.frame(
+  Klasse = character(),
+  Uge    = numeric(),
+  Score  = numeric()
 )
-klasse
 
-Uge <- rep(seq(1, 9), 4)
-uge
+## 4.2b Loopet ----
+# Loopet kører ALLE 36 rækker, men i %% 3 == 0 er kun sand hver
+# tredje gang. Derfor får vi 12 rækker ud.
+# (Tilføj print(i) i loopet for selv at se, at det kører 36 gange.)
+for (i in 1:nrow(data)) {
+  if (i %% 3 == 0) {
+    ny_raekke <- data.frame(
+      Klasse = data$Klasse[i],
+      Uge    = data$Uge[i],
+      # Gennemsnit for uge 1-3, 4-6 og 7-9 - ikke et rullende gennemsnit.
+      Score  = mean(data$Score[(i-2):i])
+    )
+    data2 <- rbind(data2, ny_raekke)
+  }
+}
 
-Score <- c(5, 7, 6, 8, 4, 7, 9, 6, 8,
-           6, 5, 7, 8, 7, 6, 9, 8, 5,
-           4, 6, 5, 7, 8, 6, 7, 9, 8,
-           7, 8, 6, 5, 9, 7, 8, 6, 9)
+## 4.2c Resultat ----
+data2
+dim(data2)       # 12 ræ
+# =====================================================
+# OPGAVE 4 - DATAFRAMES
+# =====================================================
 
-Score
+# Pakken tidyr bruges til pivot_wider() i opgave 4.3
+# Installer kun pakken første gang:
+# install.packages("tidyr")
 
-klasse_df <- data.frame(Klasse, Uge, Score)
-klasse_df
+library(tidyr)
 
 
-# Jeg laver en tom dataframe, hvor de nye resultater skal gemmes
-klasse_df_ny <- data.frame(
+# OPGAVE 4.1 - MÅNEDLIGE OBSERVATIONER ----------------
+
+# Hvert bogstav gentages 9 gange
+Klasse <- rep(c("A", "B", "C", "D"), each = 9)
+
+# Tallene 1 til 9 gentages for hver klasse
+Uge <- rep(seq(1, 9), times = 4)
+
+# Vi vælger 36 observationer - 9 til hver klasse
+Score <- c(
+  22, 23, 24, 24, 22, 25, 20, 21, 25,
+  26, 27, 28, 25, 26, 27, 26, 25, 28,
+  20, 21, 18, 19, 21, 20, 21, 17, 16,
+  30, 32, 31, 29, 32, 28, 30, 31, 32
+)
+
+# Saml de tre vektorer i en dataframe
+data <- data.frame(Klasse, Uge, Score)
+
+# Kontroller størrelse og indhold
+dim(data)
+print(data)
+
+
+# OPGAVE 4.2 - KVARTALSVISE OBSERVATIONER ------------
+
+# Opret en tom dataframe med samme kolonnenavne
+data2 <- data.frame(
   Klasse = character(),
   Uge = numeric(),
   Score = numeric()
 )
 
-# Jeg går igennem observationerne fra 1 til 27 én ad gangen
-# i fortæller, hvilket rækkenummer loopet er nået til
-for (i in 1:27) {
+# Loopet gennemgår alle 36 rækker
+for (i in 1:nrow(data)) {
   
-  # Jeg bruger modulo %% til at finde hver tredje observation
-  # Hvis i kan deles med 3 uden rest, udfører R koden nedenunder
+  # Betingelsen er kun sand ved hver tredje række
   if (i %% 3 == 0) {
     
-    # Jeg laver en ny række
-    ny_række <- data.frame(
-      
-      # Jeg tager værdien fra kolonnen Klasse ved række i
-      Klasse = klasse_df$Klasse[i],
-      
-      # Jeg tager værdien fra kolonnen Uge ved række i
-      Uge = klasse_df$Uge[i],
-      
-      # Jeg beregner gennemsnittet af den aktuelle score
-      # og de to foregående scores
-      # Hvis i = 6, bliver (i-2):i til 4:6
-      Score = mean(klasse_df$Score[(i-2):i])
+    # Opret en række med klassens navn, uge og gennemsnit
+    ny_raekke <- data.frame(
+      Klasse = data$Klasse[i],
+      Uge = data$Uge[i],
+      Score = mean(data$Score[(i-2):i])
     )
     
-    # Jeg tilføjer den nye række til min nye dataframe
-    klasse_df_ny <- rbind(klasse_df_ny, ny_række)
+    # Tilføj den nye række til data2
+    data2 <- rbind(data2, ny_raekke)
   }
 }
 
-# Jeg viser den færdige dataframe
-klasse_df_ny
+# Vis resultatet
+print(data2)
+dim(data2)
 
-library(tidyr)
 
-# Jeg indlæser pakken tidyr,
-# fordi pivot_wider() findes i denne pakke
-library(tidyr)
+# OPGAVE 4.3 - PIVOT -------------------------------
 
-# Jeg laver en ny dataframe i bredt format
-klasse_df_wide <- pivot_wider(
-  
-  # Jeg bruger dataframen fra opgave 4.2
-  klasse_df_ny,
-  
-  # Værdierne i kolonnen Klasse
-  # skal blive til nye kolonnenavne
-  # Derfor bliver A, B, C og D til egne kolonner
+# Gør klasserne A, B, C og D til hver sin kolonne
+data3 <- pivot_wider(
+  data2,
   names_from = Klasse,
-  
-  # Værdierne fra Score
-  # skal placeres inde i de nye A, B, C og D kolonner
   values_from = Score
 )
 
-# Jeg viser den nye dataframe
-klasse_df_wide
+# Vis resultatet
+print(data3)
+dim(data3)
+
+
+
+# Opgave 4.3 - Pivot 
+# pivot_wider gør klasserne til hver sin kolonne - fra langt til bredt
+# format. Resultatet får kolonnerne Uge, A, B, C, D.
+data3 <- pivot_wider(data2,
+                     names_from  = Klasse,
+                     values_from = Score)
+data3
